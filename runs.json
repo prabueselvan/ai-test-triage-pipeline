@@ -647,6 +647,137 @@
      "error": ""
     }
    ]
+  },
+  {
+   "build": 9,
+   "rows": [
+    {
+     "name": "TC-PARA-101-01: Successful registration with all required fields filled correctly",
+     "file": "tests/generated/PARA-101/TC-PARA-101-01.spec.js",
+     "status": "pass",
+     "last_pass": "2026-12-26 01:56",
+     "error": ""
+    },
+    {
+     "name": "TC-PARA-101-02: Attempt registration with each required field left empty one at a time > Field firstName left empty shows required message",
+     "file": "tests/generated/PARA-101/TC-PARA-101-02.spec.js",
+     "status": "pass",
+     "last_pass": "2026-12-26 01:56",
+     "error": ""
+    },
+    {
+     "name": "TC-PARA-101-02: Attempt registration with each required field left empty one at a time > Field lastName left empty shows required message",
+     "file": "tests/generated/PARA-101/TC-PARA-101-02.spec.js",
+     "status": "pass",
+     "last_pass": "2026-12-26 01:56",
+     "error": ""
+    },
+    {
+     "name": "TC-PARA-101-02: Attempt registration with each required field left empty one at a time > Field address left empty shows required message",
+     "file": "tests/generated/PARA-101/TC-PARA-101-02.spec.js",
+     "status": "pass",
+     "last_pass": "2026-12-26 01:56",
+     "error": ""
+    },
+    {
+     "name": "TC-PARA-101-02: Attempt registration with each required field left empty one at a time > Field city left empty shows required message",
+     "file": "tests/generated/PARA-101/TC-PARA-101-02.spec.js",
+     "status": "pass",
+     "last_pass": "2026-12-26 01:56",
+     "error": ""
+    },
+    {
+     "name": "TC-PARA-101-02: Attempt registration with each required field left empty one at a time > Field state left empty shows required message",
+     "file": "tests/generated/PARA-101/TC-PARA-101-02.spec.js",
+     "status": "pass",
+     "last_pass": "2026-12-26 01:56",
+     "error": ""
+    },
+    {
+     "name": "TC-PARA-101-02: Attempt registration with each required field left empty one at a time > Field zipCode left empty shows required message",
+     "file": "tests/generated/PARA-101/TC-PARA-101-02.spec.js",
+     "status": "pass",
+     "last_pass": "2026-12-26 01:56",
+     "error": ""
+    },
+    {
+     "name": "TC-PARA-101-02: Attempt registration with each required field left empty one at a time > Field ssn left empty shows required message",
+     "file": "tests/generated/PARA-101/TC-PARA-101-02.spec.js",
+     "status": "pass",
+     "last_pass": "2026-12-26 01:56",
+     "error": ""
+    },
+    {
+     "name": "TC-PARA-101-02: Attempt registration with each required field left empty one at a time > Field username left empty shows required message",
+     "file": "tests/generated/PARA-101/TC-PARA-101-02.spec.js",
+     "status": "pass",
+     "last_pass": "2026-12-26 01:56",
+     "error": ""
+    },
+    {
+     "name": "TC-PARA-101-02: Attempt registration with each required field left empty one at a time > Field password left empty shows required message",
+     "file": "tests/generated/PARA-101/TC-PARA-101-02.spec.js",
+     "status": "pass",
+     "last_pass": "2026-12-26 01:56",
+     "error": ""
+    },
+    {
+     "name": "TC-PARA-101-02: Attempt registration with each required field left empty one at a time > Field passwordConfirmation left empty shows required message",
+     "file": "tests/generated/PARA-101/TC-PARA-101-02.spec.js",
+     "status": "pass",
+     "last_pass": "2026-12-26 01:56",
+     "error": ""
+    },
+    {
+     "name": "TC-PARA-101-03: Phone number field left empty during registration",
+     "file": "tests/generated/PARA-101/TC-PARA-101-03.spec.js",
+     "status": "pass",
+     "last_pass": "2026-12-26 01:56",
+     "error": ""
+    },
+    {
+     "name": "TC-PARA-101-04: Password and password confirmation mismatch",
+     "file": "tests/generated/PARA-101/TC-PARA-101-04.spec.js",
+     "status": "fail",
+     "last_pass": "2026-12-25 23:00",
+     "error": "Error: expect(locator).toHaveText(expected) failed\n\nLocator:  locator('[id=\"repeatedPassword.errors\"]')\nExpected: \"Password mismatch.\"\nReceived: \"Passwords did not match.\"\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toHaveText\" locator('[id=\"repeatedPassword.errors\"]') with timeout 5000ms\n  - waiting for locator('[id=\"repeatedPassword.errors\"]')\n    13 \u00d7 locator resolved to <span class=\"error\" id=\"repeatedPassword.errors\">Passwords did not match.</span>\n       - unexpected value \"Passwords did not match.\"\n",
+     "analysis": {
+      "category": "BROKEN_TEST",
+      "why_failed": "The test failed because the expected validation message text in the test code was changed from 'Passwords did not match.' to 'Password mismatch.', but the application still displays 'Passwords did not match.'.",
+      "why_passed_before": "The test passed before because the test code expected the validation message 'Passwords did not match.', which matches the actual message displayed by the application.",
+      "evidence": "Error message shows expected text 'Password mismatch.' but received 'Passwords did not match.'; the test code diff shows the expected text was changed from 'Passwords did not match.' to 'Password mismatch.'; no changes in the application's page since last pass.",
+      "next_step": "Update the test code to expect the actual validation message 'Passwords did not match.' as displayed by the application to fix the test failure."
+     }
+    },
+    {
+     "name": "TC-PARA-101-05: Boundary testing for zip code field (min and max length) > 4-digit zip code (too short) shows validation message",
+     "file": "tests/generated/PARA-101/TC-PARA-101-05.spec.js",
+     "status": "skip",
+     "last_pass": "never",
+     "error": ""
+    },
+    {
+     "name": "TC-PARA-101-05: Boundary testing for zip code field (min and max length) > 5-digit zip code (valid) registers successfully",
+     "file": "tests/generated/PARA-101/TC-PARA-101-05.spec.js",
+     "status": "pass",
+     "last_pass": "2026-12-26 01:56",
+     "error": ""
+    },
+    {
+     "name": "TC-PARA-101-05: Boundary testing for zip code field (min and max length) > 6-digit zip code (too long) shows validation message",
+     "file": "tests/generated/PARA-101/TC-PARA-101-05.spec.js",
+     "status": "skip",
+     "last_pass": "never",
+     "error": ""
+    },
+    {
+     "name": "TC-PARA-101-06: Verify existing behavior unrelated to field-level validation remains unchanged",
+     "file": "tests/generated/PARA-101/TC-PARA-101-06.spec.js",
+     "status": "pass",
+     "last_pass": "2026-12-26 01:56",
+     "error": ""
+    }
+   ]
   }
  ]
 }
