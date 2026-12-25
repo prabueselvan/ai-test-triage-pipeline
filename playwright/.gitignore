@@ -13,6 +13,7 @@ node_modules/
 
 # Triage results (src/triage.py)
 /test-results.json
+/test-results.xml
 /run-history/
 /triage-report.html
 /triage-results.json

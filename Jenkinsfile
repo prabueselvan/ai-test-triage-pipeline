@@ -54,6 +54,7 @@ pipeline {
 
     post {
         always {
+            junit allowEmptyResults: true, testResults: 'playwright/test-results.xml'
             archiveArtifacts allowEmptyArchive: true,
                 artifacts: 'playwright/triage-report.html, playwright/triage-results.json, playwright/playwright-report/**'
         }

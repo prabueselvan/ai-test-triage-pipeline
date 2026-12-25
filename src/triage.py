@@ -35,11 +35,14 @@ def run_tests(ticket_key: str) -> dict:
     root = config.PLAYWRIGHT_DIR
     output = root / "test-results.json"
     output.unlink(missing_ok=True)
+    junit = root / "test-results.xml"  # Jenkins shows this as "Test Result"
+    junit.unlink(missing_ok=True)
     env = tools.safe_env()
+    env["PLAYWRIGHT_JUNIT_OUTPUT_NAME"] = str(junit)
     env.update(PLAYWRIGHT_JSON_OUTPUT_NAME=str(output), PLAYWRIGHT_HTML_OPEN="never")
     subprocess.run(
         ["npx", "playwright", "test", f"tests/generated/{ticket_key}",
-         "--project=chromium", "--headed", "--workers=1", "--reporter=list,html,json"],
+         "--project=chromium", "--headed", "--workers=1", "--reporter=list,html,json,junit"],
         cwd=root, env=env, check=False)
     if not output.exists():
         raise SystemExit("Playwright did not run. See the messages above.")
@@ -150,7 +153,7 @@ def write_report(ticket_key: str, rows: list[dict]) -> str:
         f"<h1>{html.escape(ticket_key)}: {counts['pass']} passed, {counts['fail']} failed, "
         f"{counts['skip']} skipped, {counts['flaky']} flaky</h1>"
         "<p>The AI only suggests. A tester decides.</p>"
-        "<table><tr>" + "".join(f"<th>{h}</th>" for h in heads) + "</tr>" + "".join(body) + "</table>")
+        '<table border="1" cellpadding="6"><tr>' + "".join(f"<th>{h}</th>" for h in heads) + "</tr>" + "".join(body) + "</table>")
     return str(path)
 
 
@@ -180,7 +183,11 @@ def main(ticket_key: str, use_ai: bool = True) -> None:
                 row["note"] = "not analysed (--no-ai)"
             else:
                 print(f"Analysing: {row['name']}")
-                row["analysis"] = analyse(row, before, row["code"], page, requirement)
+                try:
+                    row["analysis"] = analyse(row, before, row["code"], page, requirement)
+                except Exception as error:  # keep the report if the AI call fails
+                    print(f"AI analysis failed: {error}")
+                    row["note"] = f"AI analysis failed: {type(error).__name__}"
 
     (config.PLAYWRIGHT_DIR / "triage-results.json").write_text(
         json.dumps(rows, indent=1, default=lambda a: a.model_dump()))
