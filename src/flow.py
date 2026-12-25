@@ -7,7 +7,7 @@ from pathlib import Path
 
 from langgraph.types import Command
 
-from src import config, tools
+from src import config, publish, tools
 from src.graph import build_graph
 from src.run_ticket import PLAN_FILE, load_ticket
 
@@ -43,6 +43,9 @@ def _view(session: str, save_plan: bool) -> dict:
     else:
         if save_plan:
             PLAN_FILE.write_text(state["test_cases"] + "\n")
+            plan = PLAN_FILE.parent / "plans" / f"{sessions[session]}.md"
+            plan.parent.mkdir(exist_ok=True)
+            plan.write_text(state["test_cases"] + "\n")
         files = state.get("script_files", [])
         view.update(stage="done", shown=state["test_cases"], scripts=[
             {"name": f, "code": (config.PLAYWRIGHT_DIR / f).read_text()} for f in files])
@@ -69,6 +72,15 @@ def reply(session: str, text: str) -> None:
 
 def view(session: str, save_plan: bool = True) -> dict:
     return _view(session, save_plan)
+
+
+def publish_scripts(session: str) -> str:
+    """Push this ticket's scripts, the page objects and its test cases."""
+    key = sessions[session]
+    if not (config.PLAYWRIGHT_DIR / "tests" / "generated" / key).is_dir():
+        raise ValueError("There are no scripts to push yet.")
+    return publish.push([f"playwright/tests/generated/{key}", "playwright/tests/pages",
+                         f"plans/{key}.md", "plan.md"], f"Add approved test scripts for {key}")
 
 
 def run_tests(session: str) -> str:

@@ -41,7 +41,8 @@ def run_tests(ticket_key: str) -> dict:
     env["PLAYWRIGHT_JUNIT_OUTPUT_NAME"] = str(junit)
     env.update(PLAYWRIGHT_JSON_OUTPUT_NAME=str(output), PLAYWRIGHT_HTML_OPEN="never")
     subprocess.run(
-        ["npx", "playwright", "test", f"tests/generated/{ticket_key}",
+        ["npx", "playwright", "test",
+         "tests/generated" if ticket_key == "all" else f"tests/generated/{ticket_key}",
          "--project=chromium", "--headed", "--workers=1", "--reporter=list,html,json,junit"],
         cwd=root, env=env, check=False)
     if not output.exists():
@@ -129,6 +130,13 @@ def analyse(row: dict, before: dict | None, code: dict, page: str, requirement: 
     return get_llm().with_structured_output(Analysis).invoke(message)
 
 
+def requirement_for(spec_file: str, default: str) -> str:
+    """The approved test cases of the ticket this test belongs to."""
+    ticket = spec_file.split("/")[-2]
+    plan = config.PLAYWRIGHT_DIR.parent / "plans" / f"{ticket}.md"
+    return plan.read_text() if plan.exists() else default
+
+
 def write_report(ticket_key: str, rows: list[dict]) -> str:
     def cell(text):
         return "<td>" + html.escape(str(text)).replace("\n", "<br>") + "</td>"
@@ -158,8 +166,10 @@ def write_report(ticket_key: str, rows: list[dict]) -> str:
 
 
 def main(ticket_key: str, use_ai: bool = True) -> None:
-    history_file = config.PLAYWRIGHT_DIR / "run-history" / f"{ticket_key}.json"
-    history = json.loads(history_file.read_text()) if history_file.exists() else {}
+    history_file = config.PLAYWRIGHT_DIR / "run-history" / "history.json"
+    history = {}  # also reads the older per-ticket files
+    for old in sorted(history_file.parent.glob("*.json"), key=lambda f: f.stat().st_mtime):
+        history.update(json.loads(old.read_text()))
     plan = config.PLAYWRIGHT_DIR.parent / "plan.md"
     requirement = plan.read_text() if plan.exists() else str(prompt.PARA_TICKET)
 
@@ -184,7 +194,12 @@ def main(ticket_key: str, use_ai: bool = True) -> None:
             else:
                 print(f"Analysing: {row['name']}")
                 try:
-                    row["analysis"] = analyse(row, before, row["code"], page, requirement)
+                    row["analysis"] = analyse(row, before, row["code"], page,
+                                              requirement_for(row["file"], requirement))
+                    if row["analysis"].category == "UNSURE":  # always ask for a manual check
+                        row["analysis"].next_step = (
+                            "I don't know the root cause. Please try the steps yourself and "
+                            "confirm the behaviour. " + row["analysis"].next_step)
                 except Exception as error:  # keep the report if the AI call fails
                     print(f"AI analysis failed: {error}")
                     row["note"] = f"AI analysis failed: {type(error).__name__}"

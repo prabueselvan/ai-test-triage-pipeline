@@ -144,6 +144,9 @@ function drawReports() {
       box.append(el('span', (f.category || 'NOT ANALYSED').replaceAll('_', ' '), 'tag'), el('strong', f.name));
       if (f.why_failed) box.append(el('div', f.why_failed));
       if (f.next_step) box.append(el('div', 'Next: ' + f.next_step));
+      const latestFixable = ['BROKEN_TEST', 'TEST_DATA', 'REQUIREMENT_CHANGE'].includes(f.category);
+      if (f.category === 'UNSURE') box.append(el('p', "I don't know the root cause. Please try it yourself and confirm the behaviour.", 'warn'));
+      if (latestFixable && !hosted) box.append(fixButton(p.name, latest.build, f));
       card.append(box);
     }
     const table = el('table');
@@ -235,6 +238,38 @@ function loading(message) {
   return () => { clearInterval(clock); cover.remove(); };
 }
 
+const AFTER_PUSH = ' Jenkins should start a build within about 2 minutes.';
+
+async function send(path, body, message) {
+  const done = loading(message);
+  try {
+    const res = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    return await res.json();
+  } catch (error) {
+    return {error: 'The server did not answer. Is it still running?'};
+  } finally {
+    done();
+  }
+}
+
+function fixButton(project, build, failure) {
+  const area = el('div');
+  area.append(button('Fix with AI', async () => {
+    const proposal = await send('/api/fix/propose', {project, build, name: failure.name}, 'The AI is writing a fix…');
+    area.querySelectorAll('.proposal').forEach(n => n.remove());
+    const view = el('div', undefined, 'proposal');
+    if (proposal.error) view.append(el('div', proposal.error, 'bad'));
+    else view.append(el('p', 'Read the change first. Lines with - are removed, + are added.'), el('pre', proposal.diff),
+      button('Approve, push and rerun', async () => {
+        const result = await send('/api/fix/apply', {id: proposal.id}, 'Pushing the fix…');
+        view.replaceChildren(el('div', result.error || result.message + AFTER_PUSH, result.error ? 'bad' : 'ok'));
+      }),
+      button('Discard', () => view.remove(), 'btn alt'));
+    area.append(view);
+  }, 'btn alt'));
+  return area;
+}
+
 async function post(path, body) {
   const all = [...$('ticket-view').querySelectorAll('button')];
   const done = loading(path.endsWith('run') ? 'Running the tests in Chrome…' : 'The AI is working…');
@@ -274,6 +309,13 @@ function draw(view) {
       box.append(d);
     }
     if (view.scripts.length && !hosted) {
+      const pushed = el('div', undefined, 'ok');
+      box.append(button('Push to GitHub and run in Jenkins', async () => {
+        if (!confirm('Push these scripts to your public GitHub repository?')) return;
+        const result = await send('/api/flow/push', {id: view.id}, 'Pushing to GitHub…');
+        pushed.className = result.error ? 'bad' : 'ok';
+        pushed.textContent = result.error || result.message + AFTER_PUSH;
+      }), pushed);
       const output = el('pre'); output.hidden = true;
       box.append(el('p', 'Read the scripts first: running them executes AI-written code on your computer.'),
         button('Run tests in Chrome', async () => {
@@ -303,9 +345,9 @@ $('begin').onclick = async () => {
 fetch('/api/data').then(r => r.json()).then(data => {
   projects = data.projects;
   selected = new Set(projects.map(p => p.name));
+  example = data.example; hosted = data.hosted;
   drawChips(); drawReports();
   saved().forEach(addHistory);
-  example = data.example; hosted = data.hosted;
   drawSteps('ticket');
 });
 </script>

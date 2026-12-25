@@ -222,6 +222,13 @@ ENVIRONMENT        - the site or system was unavailable
 FLAKY              - nothing changed and the failure looks like timing or chance
 UNSURE             - the evidence is not enough
 
+Judge only functionality that the approved requirement describes. If it does not
+describe what this test checks, choose UNSURE: you do not know how it should behave.
+Never guess the root cause. Unless the evidence clearly shows it, choose UNSURE,
+start why_failed with "I don't know the root cause." and say in next_step what a
+tester should try by hand to confirm the behaviour. Do not debug further or
+propose a code change when you are unsure.
+
 Use only the evidence above and quote it. If there is no earlier passing run,
 say so and do not guess why it passed. Never suggest changing a test to hide a
 product bug. Answer in simple English.
@@ -229,6 +236,10 @@ product bug. Answer in simple English.
 
 ASK_PROMPT = """\
 You answer a tester's questions about automated test reports.
+If the facts do not show the answer or the root cause, say "I don't know" and
+what a tester should try by hand to confirm the behaviour. Never guess.
+Say how the application should behave only if the approved test cases describe
+that functionality. Otherwise say "I don't know this functionality."
 
 Facts computed from the reports (trust these for counts and changes):
 {facts}
@@ -244,4 +255,31 @@ script may be changed only if the application behaves as the approved
 requirement says. If the application breaks the requirement, call it a product
 bug and do not suggest changing the test. A person decides.
 Answer in short, simple English.
+"""
+
+FIX_PROMPT = """\
+A Playwright test failed and a tester asked you to repair the test.
+
+Approved requirement and test cases:
+{requirement}
+
+Error:
+{error}
+
+Page at the moment of failure:
+{snapshot}
+
+Triage analysis:
+{analysis}
+
+Current files:
+{files}
+
+Make the smallest change that fixes the cause: a locator, a wait, test data, or
+an expected value that the approved requirement supports. Return only the files
+you change, each with its whole content and the same file name. Never remove or
+weaken a check, never skip a test, and keep every page object method. If the
+application breaks the requirement, return no files. If you do not know the root
+cause for certain, do not try changes to see what works: return no files.
+Also return no files if the requirement does not describe this functionality.
 """

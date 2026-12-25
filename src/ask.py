@@ -14,7 +14,7 @@ from datetime import date, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from src import flow, rag
+from src import fix, flow, rag
 
 HOSTED = "PORT" in os.environ
 PORT = int(os.getenv("PORT") or os.getenv("ASK_PORT") or "8501")
@@ -78,7 +78,9 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed():
             return
         routes = {"/api/ask": self.ask, "/api/flow/start": self.flow_step,
-                  "/api/flow/reply": self.flow_step, "/api/flow/run": self.flow_run}
+                  "/api/flow/reply": self.flow_step, "/api/flow/run": self.flow_run,
+                  "/api/flow/push": self.change, "/api/fix/propose": self.change,
+                  "/api/fix/apply": self.change}
         # Only our own page sends JSON; a plain form on another site cannot.
         if self.path not in routes or self.headers.get("Content-Type") != "application/json":
             return self.send_error(404)
@@ -101,6 +103,25 @@ class Handler(BaseHTTPRequestHandler):
                 answer = f"Could not answer: {type(error).__name__}"
         self.send_json({"question": question, "answer": answer, "projects": names, "ok": ok,
                         "time": datetime.now().strftime("%d %b, %H:%M")})
+
+    def change(self, data: dict) -> None:
+        """Fixing tests and pushing to GitHub: your own computer only."""
+        if HOSTED:
+            return self.send_json({"error": "This works only on your own computer."})
+        try:
+            if self.path == "/api/flow/push":
+                session = str(data.get("id", ""))
+                if session not in flow.sessions:
+                    raise ValueError("This session has ended.")
+                self.send_json({"message": flow.publish_scripts(session)})
+            elif self.path == "/api/fix/propose":
+                self.send_json(fix.propose(str(data.get("project", "")), int(data.get("build", 0)),
+                                           str(data.get("name", ""))))
+            else:
+                self.send_json({"message": fix.apply(str(data.get("id", "")))})
+        except Exception as error:
+            print(f"Change failed: {error}")
+            self.send_json({"error": str(error)[:300]})
 
     def flow_step(self, data: dict) -> None:
         """Start a ticket, or pass the tester's reply to it."""

@@ -13,6 +13,9 @@ work; a tester makes every approval decision.
 5. The AI suggests why each test failed, and the results go into `triage-report.html`.
 6. A web dashboard runs the ticket flow and answers questions about the reports
    using RAG.
+7. From the dashboard you can push approved scripts, and let the AI propose a
+   fix for a broken test. You read the change before it is pushed; product bugs
+   are never "fixed".
 
 The application under test is the public ParaBank demo site. Tickets are
 ready-made examples; there is no Jira connection.
@@ -21,7 +24,7 @@ ready-made examples; there is no Jira connection.
 
 - Running the pipeline in Jenkins
 - Grouping similar failures
-- Tester approval for script fixes and bug reports
+- Bug reports for product bugs
 
 ## Run it
 

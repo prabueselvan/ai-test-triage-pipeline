@@ -3,11 +3,14 @@ pipeline {
     agent any
 
     parameters {
-        booleanParam(name: 'USE_AI', defaultValue: false,
+        booleanParam(name: 'USE_AI', defaultValue: true,
             description: 'Let the AI analyse failures (needs the openai-api-key credential)')
     }
 
-    triggers { cron('H 1 * * *') }  // every night, around 1 AM
+    triggers {
+        cron('H 1 * * *')      // every night, around 1 AM
+        pollSCM('H/2 * * * *') // and within about two minutes of a push
+    }
 
     options { disableConcurrentBuilds() }  // two runs would share the baseline
 
@@ -36,10 +39,10 @@ pipeline {
                         if (params.USE_AI) {
                             withCredentials([string(credentialsId: 'openai-api-key',
                                                     variable: 'OPENAI_API_KEY')]) {
-                                sh '.venv/bin/python -m src.triage PARA-101'
+                                sh '.venv/bin/python -m src.triage all'
                             }
                         } else {
-                            sh '.venv/bin/python -m src.triage PARA-101 --no-ai'
+                            sh '.venv/bin/python -m src.triage all --no-ai'
                         }
                         // Yellow build when a test failed
                         if (sh(returnStatus: true,
