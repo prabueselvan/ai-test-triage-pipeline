@@ -1,0 +1,19 @@
+
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+
+.DS_Store
+.env
+.env.*
+
+# Triage results (src/triage.py)
+/test-results.json
+/run-history/
+/triage-report.html
+/triage-results.json
+/reports/

@@ -1,0 +1,9 @@
+langchain
+langsmith
+langchain_core
+langchain_community
+langgraph
+python-dotenv
+pypdf
+langchain-openai
+langchain_text_splitters
