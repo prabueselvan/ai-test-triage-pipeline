@@ -8,8 +8,7 @@ pipeline {
     }
 
     triggers {
-        cron('H 1 * * *')      // every night, around 1 AM
-        pollSCM('H/2 * * * *') // and within about two minutes of a push
+        pollSCM('H/2 * * * *') // within about two minutes of a push; no daily run
     }
 
     options { disableConcurrentBuilds() }  // two runs would share the baseline
