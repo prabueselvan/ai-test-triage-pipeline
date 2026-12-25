@@ -31,6 +31,6 @@ test('TC-PARA-101-04: Password and password confirmation mismatch', async ({ pag
   // - Registration is not successful.
   // - User remains on the registration page.
 
-  await expect(registerPage.passwordConfirmationError).toHaveText('Passwords did not match.');
+  await expect(registerPage.passwordConfirmationError).toHaveText('Password mismatch.');
   await expect(registerPage.title).toHaveText('Signing up is easy!');
 });
