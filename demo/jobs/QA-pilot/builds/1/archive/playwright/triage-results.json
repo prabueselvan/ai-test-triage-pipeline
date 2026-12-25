@@ -1,0 +1,121 @@
+[
+ {
+  "name": "TC-PARA-101-01: Successful registration with all required fields filled correctly",
+  "file": "tests/generated/PARA-101/TC-PARA-101-01.spec.js",
+  "status": "pass",
+  "error": "",
+  "last_pass": "never"
+ },
+ {
+  "name": "TC-PARA-101-02: Attempt registration with each required field left empty one at a time > Field firstName left empty shows required message",
+  "file": "tests/generated/PARA-101/TC-PARA-101-02.spec.js",
+  "status": "pass",
+  "error": "",
+  "last_pass": "never"
+ },
+ {
+  "name": "TC-PARA-101-02: Attempt registration with each required field left empty one at a time > Field lastName left empty shows required message",
+  "file": "tests/generated/PARA-101/TC-PARA-101-02.spec.js",
+  "status": "pass",
+  "error": "",
+  "last_pass": "never"
+ },
+ {
+  "name": "TC-PARA-101-02: Attempt registration with each required field left empty one at a time > Field address left empty shows required message",
+  "file": "tests/generated/PARA-101/TC-PARA-101-02.spec.js",
+  "status": "pass",
+  "error": "",
+  "last_pass": "never"
+ },
+ {
+  "name": "TC-PARA-101-02: Attempt registration with each required field left empty one at a time > Field city left empty shows required message",
+  "file": "tests/generated/PARA-101/TC-PARA-101-02.spec.js",
+  "status": "pass",
+  "error": "",
+  "last_pass": "never"
+ },
+ {
+  "name": "TC-PARA-101-02: Attempt registration with each required field left empty one at a time > Field state left empty shows required message",
+  "file": "tests/generated/PARA-101/TC-PARA-101-02.spec.js",
+  "status": "pass",
+  "error": "",
+  "last_pass": "never"
+ },
+ {
+  "name": "TC-PARA-101-02: Attempt registration with each required field left empty one at a time > Field zipCode left empty shows required message",
+  "file": "tests/generated/PARA-101/TC-PARA-101-02.spec.js",
+  "status": "pass",
+  "error": "",
+  "last_pass": "never"
+ },
+ {
+  "name": "TC-PARA-101-02: Attempt registration with each required field left empty one at a time > Field ssn left empty shows required message",
+  "file": "tests/generated/PARA-101/TC-PARA-101-02.spec.js",
+  "status": "pass",
+  "error": "",
+  "last_pass": "never"
+ },
+ {
+  "name": "TC-PARA-101-02: Attempt registration with each required field left empty one at a time > Field username left empty shows required message",
+  "file": "tests/generated/PARA-101/TC-PARA-101-02.spec.js",
+  "status": "pass",
+  "error": "",
+  "last_pass": "never"
+ },
+ {
+  "name": "TC-PARA-101-02: Attempt registration with each required field left empty one at a time > Field password left empty shows required message",
+  "file": "tests/generated/PARA-101/TC-PARA-101-02.spec.js",
+  "status": "pass",
+  "error": "",
+  "last_pass": "never"
+ },
+ {
+  "name": "TC-PARA-101-02: Attempt registration with each required field left empty one at a time > Field passwordConfirmation left empty shows required message",
+  "file": "tests/generated/PARA-101/TC-PARA-101-02.spec.js",
+  "status": "pass",
+  "error": "",
+  "last_pass": "never"
+ },
+ {
+  "name": "TC-PARA-101-03: Phone number field left empty during registration",
+  "file": "tests/generated/PARA-101/TC-PARA-101-03.spec.js",
+  "status": "pass",
+  "error": "",
+  "last_pass": "never"
+ },
+ {
+  "name": "TC-PARA-101-04: Password and password confirmation mismatch",
+  "file": "tests/generated/PARA-101/TC-PARA-101-04.spec.js",
+  "status": "pass",
+  "error": "",
+  "last_pass": "never"
+ },
+ {
+  "name": "TC-PARA-101-05: Boundary testing for zip code field (min and max length) > 4-digit zip code (too short) shows validation message",
+  "file": "tests/generated/PARA-101/TC-PARA-101-05.spec.js",
+  "status": "skip",
+  "error": "",
+  "last_pass": "never"
+ },
+ {
+  "name": "TC-PARA-101-05: Boundary testing for zip code field (min and max length) > 5-digit zip code (valid) registers successfully",
+  "file": "tests/generated/PARA-101/TC-PARA-101-05.spec.js",
+  "status": "pass",
+  "error": "",
+  "last_pass": "never"
+ },
+ {
+  "name": "TC-PARA-101-05: Boundary testing for zip code field (min and max length) > 6-digit zip code (too long) shows validation message",
+  "file": "tests/generated/PARA-101/TC-PARA-101-05.spec.js",
+  "status": "skip",
+  "error": "",
+  "last_pass": "never"
+ },
+ {
+  "name": "TC-PARA-101-06: Verify existing behavior unrelated to field-level validation remains unchanged",
+  "file": "tests/generated/PARA-101/TC-PARA-101-06.spec.js",
+  "status": "pass",
+  "error": "",
+  "last_pass": "never"
+ }
+]

@@ -1,0 +1,19 @@
+# Hosting on Render: the dashboard with sample reports from demo/
+services:
+  - type: web
+    name: ai-test-triage
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m src.ask
+    envVars:
+      - key: JENKINS_HOME_DIR
+        value: demo
+      - key: JENKINS_URL_BASE
+        value: ""
+      - key: MAX_QUESTIONS_PER_DAY
+        value: "50"
+      - key: OPENAI_API_KEY
+        sync: false   # typed in on Render, never stored here
+      - key: APP_PASSWORD
+        sync: false

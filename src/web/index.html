@@ -106,6 +106,7 @@ function drawReports() {
     for (const b of [...p.builds].reverse()) {
       const row = el('tr'), links = el('td');
       links.append(...Object.entries(b.links).map(([label, url]) => link(label, url)));
+      if (!links.children.length) links.textContent = 'sample data';
       row.append(el('td', '#' + b.build), el('td', b.pass, 'ok'), el('td', b.fail, b.fail ? 'bad' : ''), links);
       table.append(row);
     }
@@ -118,6 +119,8 @@ function drawReports() {
 function showChat(entry) {
   $('chat').append(el('div', entry.question, 'msg q'), el('div', entry.answer, 'msg a'));
 }
+const saved = () => JSON.parse(localStorage.getItem('questions') || '[]');
+
 function addHistory(entry) {
   const b = el('button', entry.question);
   b.append(el('small', `${entry.time} · ${entry.projects.join(', ')}`));
@@ -137,15 +140,18 @@ $('form').onsubmit = async event => {
                                          body: JSON.stringify({question, projects: [...selected]})});
     const entry = await res.json();
     reply.textContent = entry.answer;
-    if (!entry.answer.startsWith('Could not answer')) { addHistory(entry); $('question').value = ''; }
+    if (entry.ok) {
+      localStorage.setItem('questions', JSON.stringify([...saved(), entry]));
+      addHistory(entry); $('question').value = '';
+    }
   } catch (error) {
     reply.textContent = 'The server did not answer. Is it still running?';
   }
   $('send').disabled = false;
 };
-$('clear').onclick = async () => {
+$('clear').onclick = () => {
   if (!confirm('Delete all saved questions?')) return;
-  await fetch('/api/history', {method: 'DELETE'});
+  localStorage.removeItem('questions');
   $('history').replaceChildren(); $('chat').replaceChildren();
 };
 
@@ -153,7 +159,7 @@ fetch('/api/data').then(r => r.json()).then(data => {
   projects = data.projects;
   selected = new Set(projects.map(p => p.name));
   drawChips(); drawReports();
-  data.history.forEach(addHistory);
+  saved().forEach(addHistory);
 });
 </script>
 </html>

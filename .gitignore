@@ -12,5 +12,6 @@ dist/
 build/
 *.egg-info/
 EOF
-# Questions asked in the dashboard
+
+# Questions saved by the older dashboard
 chat_history.json
