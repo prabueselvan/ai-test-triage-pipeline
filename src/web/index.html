@@ -4,57 +4,104 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Test Triage</title>
 <style>
-:root{--bg:#f6f7fb;--card:#fff;--line:#e4e7ef;--ink:#1a2233;--mute:#6b7488;--accent:#4f46e5;--ok:#15803d;--bad:#c2253b;--warn:#a16207}
+:root{--bg:#f3f4fb;--card:#fff;--line:#e6e8f4;--ink:#171a35;--mute:#676d8f;--accent:#6d5efc;--accent2:#b24bf3;--grad:linear-gradient(135deg,#5b6cfb,#8b5cf6 55%,#c74be8);--ok:#0f9d6e;--bad:#e0395f;--warn:#c98208;--shadow:0 1px 2px rgba(23,26,53,.05),0 10px 30px -12px rgba(63,54,160,.18)}
 *{box-sizing:border-box}
-body{margin:0;height:100vh;display:grid;grid-template-columns:270px 1fr;font:14px/1.5 -apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
-aside{background:#141a2e;color:#cfd5e6;display:flex;flex-direction:column;padding:18px 12px;overflow:hidden}
-aside h1{font-size:16px;color:#fff;margin:0 8px 18px}
-aside h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#7f89a8;margin:0 8px 8px}
+body{margin:0;height:100vh;display:grid;grid-template-columns:272px 1fr;font:14px/1.6 Inter,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+aside{background:linear-gradient(180deg,#191a3d,#0f1027);color:#c9cdee;display:flex;flex-direction:column;padding:20px 14px;overflow:hidden}
+aside h1{display:flex;align-items:center;gap:10px;font-size:16px;color:#fff;margin:0 4px 26px}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--grad);display:grid;place-items:center;font-size:18px;box-shadow:0 6px 18px -4px #8b5cf6}
+aside h2{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#7c81ad;margin:0 8px 8px}
 #history{flex:1;overflow:auto}
-#history button{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:8px;border-radius:8px;cursor:pointer;font:inherit}
-#history button:hover{background:#222a45}
-#history small{display:block;color:#7f89a8}
-#clear{background:none;border:1px solid #39425f;color:#cfd5e6;border-radius:8px;padding:8px;cursor:pointer}
-main{overflow:auto;padding:24px 32px}
-.inner{max-width:980px;margin:0 auto}
-header h2{margin:0;font-size:22px}header p{margin:2px 0 16px;color:var(--mute)}
+#history:empty::after{content:"Questions you ask appear here.";display:block;margin:4px 8px;color:#6a6f9c}
+#history button{display:block;width:100%;text-align:left;background:rgba(255,255,255,.04);border:1px solid transparent;color:inherit;padding:9px 11px;margin-bottom:6px;border-radius:10px;cursor:pointer;font:inherit}
+#history button:hover{background:rgba(139,92,246,.2);border-color:rgba(139,92,246,.45)}
+#history small{display:block;color:#7c81ad}
+#clear{background:none;border:1px solid rgba(255,255,255,.14);color:#c9cdee;border-radius:10px;padding:9px;cursor:pointer;font:inherit}
+#clear:hover{background:rgba(255,255,255,.07)}
+main{overflow:auto;padding:26px 36px 40px}
+.inner{max-width:1000px;margin:0 auto}
+.tabs{display:inline-flex;gap:4px;margin-bottom:20px;background:var(--card);padding:5px;border-radius:14px;box-shadow:var(--shadow)}
+.tabs button{background:none;border:0;border-radius:10px;padding:8px 20px;cursor:pointer;font:inherit;font-weight:600;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--grad);color:#fff}
+header{position:relative;overflow:hidden;background:var(--grad);color:#fff;border-radius:20px;padding:26px 30px;margin-bottom:20px;box-shadow:0 18px 40px -18px #7c5cf6}
+header::after{content:"";position:absolute;right:-60px;top:-90px;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.14)}
+header h2{margin:0;font-size:26px;letter-spacing:-.02em}header p{margin:4px 0 0;opacity:.88}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.chip{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:6px 14px;cursor:pointer;font:inherit;color:inherit}
-.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px}
-.card h3{margin:0 0 10px;font-size:15px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.stat{border:1px solid var(--line);border-radius:10px;padding:8px 12px}
-.stat b{display:block;font-size:22px}.stat span{color:var(--mute)}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:7px 16px;cursor:pointer;font:inherit;font-weight:600;color:var(--mute)}
+.chip[aria-pressed=true]{background:#efedff;border-color:var(--accent);color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 24px;margin-bottom:18px;box-shadow:var(--shadow)}
+.card h3{margin:0 0 14px;font-size:16px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{border-radius:14px;padding:14px 16px;background:#f4f5fc;color:var(--ink)}
+.stat b{display:block;font-size:30px;line-height:1.2;letter-spacing:-.03em}.stat span{color:var(--mute);font-weight:600;font-size:12px}
+.stat:nth-child(1){background:#e6f8f1}.stat:nth-child(2){background:#fdecf1}.stat:nth-child(3){background:#fdf4e2}
 .ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
-table{width:100%;border-collapse:collapse;margin-top:12px}
-td,th{text-align:left;padding:7px 6px;border-top:1px solid var(--line)}
-th{color:var(--mute);font-weight:500}
-a{color:var(--accent);text-decoration:none;margin-right:12px}
-.failure{border-left:3px solid var(--bad);background:#fdf3f4;border-radius:0 8px 8px 0;padding:8px 12px;margin-top:8px}
-.tag{font-size:11px;font-weight:600;background:#fff;border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-right:8px}
-.msg{white-space:pre-wrap;border-radius:12px;padding:10px 14px;margin-bottom:10px;max-width:85%}
-.q{background:var(--accent);color:#fff;margin-left:auto;width:fit-content}
-.a{background:var(--card);border:1px solid var(--line)}
-form{display:flex;gap:8px;position:sticky;bottom:0;background:var(--bg);padding:10px 0}
-input{flex:1;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font:inherit}
-#send{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:0 22px;cursor:pointer;font:inherit}
-#send:disabled{opacity:.6}
-@media(max-width:760px){body{display:block;height:auto}aside{max-height:240px}main{padding:16px}.stats{grid-template-columns:repeat(2,1fr)}}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+td,th{text-align:left;padding:9px 8px;border-top:1px solid var(--line)}
+th{color:var(--mute);font-weight:600;font-size:12px}
+a{color:var(--accent);text-decoration:none;font-weight:600;margin-right:12px}
+.failure{border:1px solid #f8cdd8;border-left:4px solid var(--bad);background:#fff6f8;border-radius:12px;padding:12px 16px;margin:12px 0}
+.tag{font-size:11px;font-weight:700;background:var(--bad);color:#fff;border-radius:20px;padding:2px 9px;margin-right:8px}
+.msg{white-space:pre-wrap;border-radius:16px;padding:11px 16px;margin-bottom:10px;max-width:85%}
+.q{background:var(--grad);color:#fff;margin-left:auto;width:fit-content;border-bottom-right-radius:4px}
+.a{background:#f4f5fc;border-bottom-left-radius:4px}
+form{display:flex;gap:8px;padding:8px 0 0}
+input,select,textarea{border:1.5px solid var(--line);border-radius:12px;font:inherit;color:inherit;background:#fbfbff;outline:0}
+input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(109,94,252,.14)}
+input{flex:1;padding:12px 15px}
+select,textarea{width:100%;padding:13px 15px;margin-bottom:12px;resize:vertical}
+label{display:block;font-weight:700;margin-bottom:8px}
+#send,.btn{background:var(--grad);color:#fff;border:0;border-radius:12px;padding:11px 24px;cursor:pointer;font:inherit;font-weight:700;box-shadow:0 10px 20px -10px #7c5cf6}
+#send:hover,.btn:hover{filter:brightness(1.07)}
+.btn{margin-right:10px}
+.btn.alt{background:var(--card);color:var(--accent);border:1.5px solid var(--line);box-shadow:none}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.step{padding:12px 16px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);color:var(--mute);font-weight:600}
+.step.now{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 4px rgba(109,94,252,.14)}
+.step.was{background:#e6f8f1;border-color:#bfe9d8;color:var(--ok)}
+.doc{white-space:pre-wrap;max-height:440px;overflow:auto;background:#f7f7fd;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:12px}
+pre{white-space:pre-wrap;overflow:auto;background:#141530;color:#dfe2fb;border-radius:12px;padding:14px;font-size:12px}
+summary{cursor:pointer;font-weight:600;padding:6px 0}
+button:disabled{opacity:.6;cursor:default}
+button:focus-visible,a:focus-visible{outline:3px solid #b9b1ff;outline-offset:2px}
+[hidden]{display:none!important}
+.loading{position:fixed;inset:0;background:rgba(15,16,39,.55);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;z-index:9}
+.loading div{background:var(--card);border-radius:20px;padding:28px 40px;text-align:center;box-shadow:0 30px 60px -20px #000}
+.loading i{display:block;width:48px;height:48px;margin:0 auto 14px;border-radius:50%;border:5px solid #ece9ff;border-top-color:var(--accent);animation:spin .8s linear infinite}
+.loading small{display:block;color:var(--mute)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:760px){body{display:block;height:auto}aside{max-height:240px}main{padding:16px}.stats,.steps{grid-template-columns:repeat(2,1fr)}}
 </style>
 <aside>
-  <h1>AI Test Triage</h1>
+  <h1><span class="logo">✦</span> AI Test Triage</h1>
   <h2>Your questions</h2>
   <div id="history"></div>
   <button id="clear">Clear questions</button>
 </aside>
 <main><div class="inner">
+  <div class="tabs">
+    <button id="tab-ticket" aria-selected="false">New ticket</button>
+    <button id="tab-reports" aria-selected="true">Triage reports</button>
+  </div>
+  <section id="ticket-view" hidden>
+    <header><h2>Ticket to tests</h2><p>The AI drafts; you approve or comment at each step.</p></header>
+    <div class="steps" id="steps"></div>
+    <div class="card" id="start">
+      <label for="ticket">Paste your ticket</label>
+      <textarea id="ticket" rows="10" placeholder="PARA-102: what the user needs, and the acceptance criteria"></textarea>
+      <p><a href="#" id="example">Use the example ticket</a> · Application under test: ParaBank (register and log in)</p>
+      <button class="btn" id="begin">Draft the requirement</button>
+    </div>
+    <div class="card" id="work" hidden></div>
+  </section>
+  <section id="reports-view">
   <header><h2>AI-driven triage reports</h2><p>Select the projects to view and ask about. The AI suggests; you decide.</p></header>
   <div class="chips" id="chips"></div>
   <div id="reports"></div>
   <div class="card"><h3>Ask the reports</h3><div id="chat"></div>
     <form id="form"><input id="question" placeholder="Why did TC-04 fail? Did it pass in the baseline?" autocomplete="off"><button id="send">Ask</button></form>
   </div>
+  </section>
 </div></main>
 <script>
 const $ = id => document.getElementById(id);
@@ -155,11 +202,111 @@ $('clear').onclick = () => {
   $('history').replaceChildren(); $('chat').replaceChildren();
 };
 
+for (const tab of ['ticket', 'reports']) {
+  $('tab-' + tab).onclick = () => {
+    for (const other of ['ticket', 'reports']) {
+      $(other + '-view').hidden = other !== tab;
+      $('tab-' + other).setAttribute('aria-selected', other === tab);
+    }
+  };
+}
+
+let example = '', hosted = false;
+const STAGES = ['ticket', 'requirement', 'test_cases', 'done'];
+
+function drawSteps(stage) {
+  const now = STAGES.indexOf(stage);
+  $('steps').replaceChildren(...['1. Ticket', '2. Requirement', '3. Test cases', '4. Scripts'].map(
+    (name, i) => el('div', name, 'step' + (i === now ? ' now' : i < now ? ' was' : ''))));
+}
+
+function button(label, onclick, cls = 'btn') {
+  const b = el('button', label, cls); b.onclick = onclick; return b;
+}
+
+function loading(message) {
+  const cover = el('div', undefined, 'loading'), box = el('div'), time = el('small', '0 seconds');
+  cover.setAttribute('role', 'status');
+  box.append(el('i'), el('div', message), time);
+  cover.append(box);
+  document.body.append(cover);
+  let seconds = 0;
+  const clock = setInterval(() => time.textContent = `${++seconds} seconds`, 1000);
+  return () => { clearInterval(clock); cover.remove(); };
+}
+
+async function post(path, body) {
+  const all = [...$('ticket-view').querySelectorAll('button')];
+  const done = loading(path.endsWith('run') ? 'Running the tests in Chrome…' : 'The AI is working…');
+  all.forEach(b => b.disabled = true);
+  try {
+    const res = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    return await res.json();
+  } catch (error) {
+    return {error: 'The server did not answer. Is it still running?'};
+  } finally {
+    done();
+    all.forEach(b => b.disabled = false);
+  }
+}
+
+function newTicket() {
+  $('work').hidden = true; $('start').hidden = false; drawSteps('ticket');
+}
+
+function draw(view) {
+  if (!view.id) return alert(view.error);
+  $('start').hidden = true;
+  const box = $('work');
+  box.hidden = false;
+  box.replaceChildren();
+  if (view.error) box.append(el('div', view.error, 'failure'));
+  const reply = async text => draw(await post('/api/flow/reply', {id: view.id, reply: text}));
+
+  if (view.stage === 'retry') {
+    box.append(el('p', 'A step did not finish.'), button('Try again', () => reply('retry')));
+  } else if (view.stage === 'done') {
+    drawSteps('done');
+    box.append(el('h3', 'Approved test cases'), el('div', view.shown, 'doc'));
+    for (const file of view.scripts) {
+      const d = el('details');
+      d.append(el('summary', file.name), el('pre', file.code));
+      box.append(d);
+    }
+    if (view.scripts.length && !hosted) {
+      const output = el('pre'); output.hidden = true;
+      box.append(el('p', 'Read the scripts first: running them executes AI-written code on your computer.'),
+        button('Run tests in Chrome', async () => {
+          const result = await post('/api/flow/run', {id: view.id});
+          output.hidden = false; output.textContent = result.output || result.error;
+        }), output);
+    }
+  } else {
+    drawSteps(view.stage);
+    if (view.unclear) box.append(el('div', 'I am not sure what you meant. Please say what to change.', 'failure'));
+    const comment = el('textarea');
+    comment.rows = 3; comment.placeholder = 'Your comment: what should change?';
+    box.append(el('h3', view.stage === 'requirement' ? 'Draft requirement' : 'Test cases'),
+      el('div', view.shown, 'doc'), comment,
+      button('Approve', () => reply('approve')),
+      button('Send comment', () => comment.value.trim() && reply(comment.value.trim()), 'btn alt'));
+  }
+  box.append(button('Start a new ticket', newTicket, 'btn alt'));
+}
+
+$('example').onclick = event => { event.preventDefault(); $('ticket').value = example; };
+$('begin').onclick = async () => {
+  const ticket = $('ticket').value.trim();
+  if (ticket) draw(await post('/api/flow/start', {ticket}));
+};
+
 fetch('/api/data').then(r => r.json()).then(data => {
   projects = data.projects;
   selected = new Set(projects.map(p => p.name));
   drawChips(); drawReports();
   saved().forEach(addHistory);
+  example = data.example; hosted = data.hosted;
+  drawSteps('ticket');
 });
 </script>
 </html>

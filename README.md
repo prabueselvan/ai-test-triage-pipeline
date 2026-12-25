@@ -11,7 +11,8 @@ work; a tester makes every approval decision.
 4. The tests run in Chrome. Each failure is compared with that test's last pass
    (test code and page fields).
 5. The AI suggests why each test failed, and the results go into `triage-report.html`.
-6. A small page answers questions about the reports using RAG.
+6. A web dashboard runs the ticket flow and answers questions about the reports
+   using RAG.
 
 The application under test is the public ParaBank demo site. Tickets are
 ready-made examples; there is no Jira connection.

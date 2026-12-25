@@ -14,14 +14,15 @@ from datetime import date, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from src import rag
+from src import flow, rag
 
 HOSTED = "PORT" in os.environ
 PORT = int(os.getenv("PORT") or os.getenv("ASK_PORT") or "8501")
 PASSWORD = os.getenv("APP_PASSWORD", "")
 DAILY_LIMIT = int(os.getenv("MAX_QUESTIONS_PER_DAY", "50"))
 PAGE = Path(__file__).resolve().parent / "web" / "index.html"
-asked = {}  # questions answered today
+LIMIT_MESSAGE = "Today's AI limit is used up. Please try again tomorrow."
+asked = {}  # AI requests today
 
 
 def within_limit() -> bool:
@@ -68,25 +69,30 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/":
             self.send(PAGE.read_bytes(), "text/html")
         elif self.path == "/api/data":
-            self.send_json({"projects": [rag.summary(p) for p in rag.projects()]})
+            self.send_json({"projects": [rag.summary(p) for p in rag.projects()],
+                            "example": flow.example(), "hosted": HOSTED})
         else:
             self.send_error(404)
 
     def do_POST(self):
         if not self.allowed():
             return
+        routes = {"/api/ask": self.ask, "/api/flow/start": self.flow_step,
+                  "/api/flow/reply": self.flow_step, "/api/flow/run": self.flow_run}
         # Only our own page sends JSON; a plain form on another site cannot.
-        if self.path != "/api/ask" or self.headers.get("Content-Type") != "application/json":
+        if self.path not in routes or self.headers.get("Content-Type") != "application/json":
             return self.send_error(404)
-        length = min(int(self.headers.get("Content-Length", 0)), 10_000)
-        data = json.loads(self.rfile.read(length) or b"{}")
+        length = min(int(self.headers.get("Content-Length", 0)), 20_000)
+        routes[self.path](json.loads(self.rfile.read(length) or b"{}"))
+
+    def ask(self, data: dict) -> None:
         question = str(data.get("question", "")).strip()[:500]
         names = [str(n) for n in data.get("projects", [])]
         if not question:
             return self.send_error(400)
         ok = False
         if not within_limit():
-            answer = "Today's question limit is used up. Please try again tomorrow."
+            answer = LIMIT_MESSAGE
         else:
             try:
                 answer, ok = rag.ask(question, names), True
@@ -95,6 +101,37 @@ class Handler(BaseHTTPRequestHandler):
                 answer = f"Could not answer: {type(error).__name__}"
         self.send_json({"question": question, "answer": answer, "projects": names, "ok": ok,
                         "time": datetime.now().strftime("%d %b, %H:%M")})
+
+    def flow_step(self, data: dict) -> None:
+        """Start a ticket, or pass the tester's reply to it."""
+        session = str(data.get("id", ""))
+        text = str(data.get("reply", "")).strip()[:2000]
+        if self.path.endswith("reply") and (session not in flow.sessions or not text):
+            return self.send_json({"error": "This session has ended. Please start again."})
+        if not within_limit():
+            return self.send_json({"error": LIMIT_MESSAGE})
+        error_text = ""
+        try:
+            if self.path.endswith("start"):
+                session = flow.start(str(data.get("ticket", "")).strip()[:5000])
+            else:
+                flow.reply(session, text)
+        except Exception as error:  # keep the session, so the step can be tried again
+            print(f"Flow step failed: {error}")
+            error_text = f"That step failed: {type(error).__name__}: {str(error)[:300]}"
+        if session not in flow.sessions:
+            return self.send_json({"error": error_text})
+        self.send_json({**flow.view(session, save_plan=not HOSTED), "error": error_text})
+
+    def flow_run(self, data: dict) -> None:
+        # AI-written code never runs on a shared server.
+        session = str(data.get("id", ""))
+        if HOSTED or session not in flow.sessions:
+            return self.send_json({"error": "Running tests works only on your own computer."})
+        try:
+            self.send_json({"output": flow.run_tests(session)})
+        except Exception as error:
+            self.send_json({"error": f"Could not run: {type(error).__name__}"})
 
 
 if __name__ == "__main__":
