@@ -156,7 +156,7 @@ function drawReports() {
     for (const b of [...p.builds].reverse()) {
       const row = el('tr'), links = el('td');
       links.append(...Object.entries(b.links).map(([label, url]) => link(label, url)));
-      if (!links.children.length) links.textContent = 'sample data';
+      if (!links.children.length) links.textContent = 'not linked';
       row.append(el('td', '#' + b.build), el('td', b.pass, 'ok'), el('td', b.fail, b.fail ? 'bad' : ''), links);
       table.append(row);
     }

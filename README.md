@@ -16,6 +16,8 @@ work; a tester makes every approval decision.
 7. From the dashboard you can push approved scripts, and let the AI propose a
    fix for a broken test. You read the change before it is pushed; product bugs
    are never "fixed".
+8. After each build Jenkins publishes the results to the `reports` branch, which
+   the hosted dashboard reads.
 
 The application under test is the public ParaBank demo site. Tickets are
 ready-made examples; there is no Jira connection.

@@ -6,8 +6,10 @@ guess them. Only the matching failure details are picked by similarity search.
 
 import json
 import os
+import time
 from pathlib import Path
 from urllib.parse import quote
+from urllib.request import urlopen
 
 from langchain_core.documents import Document
 from langchain_core.vectorstores import InMemoryVectorStore
@@ -18,6 +20,25 @@ from src.nodes import get_llm
 
 JENKINS_HOME = Path(os.getenv("JENKINS_HOME_DIR", Path.home() / "jenkins-local/home"))
 JENKINS_URL = os.getenv("JENKINS_URL_BASE", "http://localhost:8080")
+
+
+# The hosted site cannot reach Jenkins, so it reads what Jenkins published.
+REPORTS_URL = os.getenv("REPORTS_URL", (
+    "https://raw.githubusercontent.com/prabueselvan/ai-test-triage-pipeline/reports/runs.json"
+    if "PORT" in os.environ else ""))
+_published = {"at": 0.0, "data": {}}
+
+
+def published() -> dict:
+    """{project: runs} from the reports branch, fetched at most once a minute."""
+    if REPORTS_URL and time.time() - _published["at"] > 60:
+        _published["at"] = time.time()
+        try:
+            with urlopen(REPORTS_URL, timeout=10) as response:
+                _published["data"] = json.load(response)
+        except (OSError, ValueError) as error:  # keep what we already have
+            print(f"Could not read published reports: {error}")
+    return _published["data"]
 
 
 def load_runs(project: str) -> list[dict]:
@@ -31,12 +52,14 @@ def load_runs(project: str) -> list[dict]:
         if not report.exists() or (log.exists() and "Finished: FAILURE" in log.read_text(errors="replace")):
             continue
         runs.append({"build": int(folder.name), "rows": json.loads(report.read_text())})
-    return runs
+    merged = {run["build"]: run for run in [*runs, *published().get(project, [])]}
+    return [merged[number] for number in sorted(merged)]
 
 
 def projects() -> list[str]:
     """Every Jenkins job that has at least one triage report."""
-    jobs = sorted(p.name for p in (JENKINS_HOME / "jobs").glob("*") if p.is_dir())
+    local = {p.name for p in (JENKINS_HOME / "jobs").glob("*") if p.is_dir()}
+    jobs = sorted(local | set(published()))
     return [name for name in jobs if load_runs(name)]
 
 

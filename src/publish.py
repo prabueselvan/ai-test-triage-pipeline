@@ -7,9 +7,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def git_env() -> dict:
+    return {**os.environ, "GIT_TERMINAL_PROMPT": "0"}  # fail instead of waiting for a password
+
+
 def _git(*args: str) -> str:
     done = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True,
-                          timeout=90, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+                          timeout=90, env=git_env())
     if done.returncode:
         raise RuntimeError(f"git {args[0]} failed: {done.stderr.strip()[-300:]}")
     return done.stdout.strip()

@@ -35,6 +35,8 @@ pipeline {
         stage('Test and triage') {
             steps {
                 dir(env.APP) {
+                    // never publish the report of an earlier build
+                    sh 'rm -f playwright/triage-results.json playwright/triage-report.html'
                     script {
                         if (params.USE_AI) {
                             withCredentials([string(credentialsId: 'openai-api-key',
@@ -60,6 +62,8 @@ pipeline {
             junit allowEmptyResults: true, testResults: 'playwright/test-results.xml'
             archiveArtifacts allowEmptyArchive: true,
                 artifacts: 'playwright/triage-report.html, playwright/triage-results.json, playwright/playwright-report/**'
+            // Show this build on the hosted dashboard. A problem here does not fail the build.
+            sh 'test ! -f playwright/triage-results.json || .venv/bin/python -m src.publish_report "$JOB_NAME" || echo "Could not publish the report"'
         }
     }
 }
