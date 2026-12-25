@@ -11,6 +11,7 @@ work; a tester makes every approval decision.
 4. The tests run in Chrome. Each failure is compared with that test's last pass
    (test code and page fields).
 5. The AI suggests why each test failed, and the results go into `triage-report.html`.
+6. A small page answers questions about the reports using RAG.
 
 The application under test is the public ParaBank demo site. Tickets are
 ready-made examples; there is no Jira connection.
@@ -19,7 +20,6 @@ ready-made examples; there is no Jira connection.
 
 - Running the pipeline in Jenkins
 - Grouping similar failures
-- Asking questions about the reports
 - Tester approval for script fixes and bug reports
 
 ## Run it
@@ -31,4 +31,5 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 cd playwright && npm ci && cd ..
 .venv/bin/python -m src.run_ticket        # ticket to test scripts
 .venv/bin/python -m src.triage PARA-101   # run, compare, report
+.venv/bin/python -m src.ask               # ask questions: localhost:8501
 ```

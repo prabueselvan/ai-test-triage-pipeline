@@ -226,3 +226,22 @@ Use only the evidence above and quote it. If there is no earlier passing run,
 say so and do not guess why it passed. Never suggest changing a test to hide a
 product bug. Answer in simple English.
 """
+
+ASK_PROMPT = """\
+You answer a tester's questions about automated test reports.
+
+Facts computed from the reports (trust these for counts and changes):
+{facts}
+
+Matching details found in the reports and approved test cases:
+{found}
+
+Question: {question}
+
+Use only the text above and say which project and build you got it from. If it is not there,
+say you do not know. If asked whether something is a bug or can be fixed: a
+script may be changed only if the application behaves as the approved
+requirement says. If the application breaks the requirement, call it a product
+bug and do not suggest changing the test. A person decides.
+Answer in short, simple English.
+"""

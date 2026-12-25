@@ -18,6 +18,7 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 # Model Configuration
 LLM_MODEL_NAME = "gpt-4.1-mini"
 TEMPERATURE = 0.0
+EMBEDDING_MODEL_NAME = "text-embedding-3-small"
 
 # The Playwright framework that receives the generated scripts.
 PLAYWRIGHT_DIR = Path(__file__).resolve().parent.parent / "playwright"

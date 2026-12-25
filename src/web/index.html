@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Test Triage</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--line:#e4e7ef;--ink:#1a2233;--mute:#6b7488;--accent:#4f46e5;--ok:#15803d;--bad:#c2253b;--warn:#a16207}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:grid;grid-template-columns:270px 1fr;font:14px/1.5 -apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+aside{background:#141a2e;color:#cfd5e6;display:flex;flex-direction:column;padding:18px 12px;overflow:hidden}
+aside h1{font-size:16px;color:#fff;margin:0 8px 18px}
+aside h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#7f89a8;margin:0 8px 8px}
+#history{flex:1;overflow:auto}
+#history button{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:8px;border-radius:8px;cursor:pointer;font:inherit}
+#history button:hover{background:#222a45}
+#history small{display:block;color:#7f89a8}
+#clear{background:none;border:1px solid #39425f;color:#cfd5e6;border-radius:8px;padding:8px;cursor:pointer}
+main{overflow:auto;padding:24px 32px}
+.inner{max-width:980px;margin:0 auto}
+header h2{margin:0;font-size:22px}header p{margin:2px 0 16px;color:var(--mute)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:6px 14px;cursor:pointer;font:inherit;color:inherit}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.stat b{display:block;font-size:22px}.stat span{color:var(--mute)}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+td,th{text-align:left;padding:7px 6px;border-top:1px solid var(--line)}
+th{color:var(--mute);font-weight:500}
+a{color:var(--accent);text-decoration:none;margin-right:12px}
+.failure{border-left:3px solid var(--bad);background:#fdf3f4;border-radius:0 8px 8px 0;padding:8px 12px;margin-top:8px}
+.tag{font-size:11px;font-weight:600;background:#fff;border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-right:8px}
+.msg{white-space:pre-wrap;border-radius:12px;padding:10px 14px;margin-bottom:10px;max-width:85%}
+.q{background:var(--accent);color:#fff;margin-left:auto;width:fit-content}
+.a{background:var(--card);border:1px solid var(--line)}
+form{display:flex;gap:8px;position:sticky;bottom:0;background:var(--bg);padding:10px 0}
+input{flex:1;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font:inherit}
+#send{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:0 22px;cursor:pointer;font:inherit}
+#send:disabled{opacity:.6}
+@media(max-width:760px){body{display:block;height:auto}aside{max-height:240px}main{padding:16px}.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+<aside>
+  <h1>AI Test Triage</h1>
+  <h2>Your questions</h2>
+  <div id="history"></div>
+  <button id="clear">Clear questions</button>
+</aside>
+<main><div class="inner">
+  <header><h2>AI-driven triage reports</h2><p>Select the projects to view and ask about. The AI suggests; you decide.</p></header>
+  <div class="chips" id="chips"></div>
+  <div id="reports"></div>
+  <div class="card"><h3>Ask the reports</h3><div id="chat"></div>
+    <form id="form"><input id="question" placeholder="Why did TC-04 fail? Did it pass in the baseline?" autocomplete="off"><button id="send">Ask</button></form>
+  </div>
+</div></main>
+<script>
+const $ = id => document.getElementById(id);
+let projects = [], selected = new Set();
+
+// textContent everywhere: test names and AI answers are never run as HTML
+function el(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+function link(label, url) {
+  const a = el('a', label); a.href = url; a.target = '_blank'; return a;
+}
+
+function drawChips() {
+  $('chips').replaceChildren(...projects.map(p => {
+    const b = el('button', p.name, 'chip');
+    b.setAttribute('aria-pressed', selected.has(p.name));
+    b.onclick = () => { selected.has(p.name) ? selected.delete(p.name) : selected.add(p.name); drawChips(); drawReports(); };
+    return b;
+  }));
+}
+
+function drawReports() {
+  const cards = projects.filter(p => selected.has(p.name)).map(p => {
+    const card = el('div', undefined, 'card');
+    const latest = p.builds[p.builds.length - 1];
+    card.append(el('h3', `${p.name} · latest build #${latest.build} · baseline ${p.baseline ? 'build #' + p.baseline : 'not set'}`));
+    const stats = el('div', undefined, 'stats');
+    for (const [key, label, cls] of [['pass','Passed','ok'],['fail','Failed','bad'],['flaky','Flaky','warn'],['skip','Skipped','']]) {
+      const box = el('div', undefined, 'stat');
+      box.append(el('b', latest[key], cls), el('span', label));
+      stats.append(box);
+    }
+    card.append(stats);
+    for (const f of latest.failures) {
+      const box = el('div', undefined, 'failure');
+      box.append(el('span', (f.category || 'NOT ANALYSED').replaceAll('_', ' '), 'tag'), el('strong', f.name));
+      if (f.why_failed) box.append(el('div', f.why_failed));
+      if (f.next_step) box.append(el('div', 'Next: ' + f.next_step));
+      card.append(box);
+    }
+    const table = el('table');
+    const head = el('tr');
+    head.append(...['Build', 'Passed', 'Failed', 'Jenkins reports'].map(t => el('th', t)));
+    table.append(head);
+    for (const b of [...p.builds].reverse()) {
+      const row = el('tr'), links = el('td');
+      links.append(...Object.entries(b.links).map(([label, url]) => link(label, url)));
+      row.append(el('td', '#' + b.build), el('td', b.pass, 'ok'), el('td', b.fail, b.fail ? 'bad' : ''), links);
+      table.append(row);
+    }
+    card.append(table);
+    return card;
+  });
+  $('reports').replaceChildren(...(cards.length ? cards : [el('div', 'No project selected, or no reports yet.', 'card')]));
+}
+
+function showChat(entry) {
+  $('chat').append(el('div', entry.question, 'msg q'), el('div', entry.answer, 'msg a'));
+}
+function addHistory(entry) {
+  const b = el('button', entry.question);
+  b.append(el('small', `${entry.time} · ${entry.projects.join(', ')}`));
+  b.onclick = () => { $('chat').replaceChildren(); showChat(entry); $('chat').scrollIntoView({behavior: 'smooth'}); };
+  $('history').prepend(b);
+}
+
+$('form').onsubmit = async event => {
+  event.preventDefault();
+  const question = $('question').value.trim();
+  if (!question) return;
+  const mine = el('div', question, 'msg q'), reply = el('div', 'Thinking…', 'msg a');
+  $('chat').append(mine, reply);
+  $('send').disabled = true;
+  try {
+    const res = await fetch('/api/ask', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                         body: JSON.stringify({question, projects: [...selected]})});
+    const entry = await res.json();
+    reply.textContent = entry.answer;
+    if (!entry.answer.startsWith('Could not answer')) { addHistory(entry); $('question').value = ''; }
+  } catch (error) {
+    reply.textContent = 'The server did not answer. Is it still running?';
+  }
+  $('send').disabled = false;
+};
+$('clear').onclick = async () => {
+  if (!confirm('Delete all saved questions?')) return;
+  await fetch('/api/history', {method: 'DELETE'});
+  $('history').replaceChildren(); $('chat').replaceChildren();
+};
+
+fetch('/api/data').then(r => r.json()).then(data => {
+  projects = data.projects;
+  selected = new Set(projects.map(p => p.name));
+  drawChips(); drawReports();
+  data.history.forEach(addHistory);
+});
+</script>
+</html>
