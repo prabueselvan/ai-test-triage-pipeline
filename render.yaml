@@ -10,7 +10,7 @@ services:
       - key: JENKINS_HOME_DIR
         value: demo
       - key: JENKINS_URL_BASE
-        value: ""
+        value: "http://localhost:8080"
       - key: MAX_QUESTIONS_PER_DAY
         value: "50"
       - key: OPENAI_API_KEY
