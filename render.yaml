@@ -17,3 +17,5 @@ services:
         sync: false   # typed in on Render, never stored here
       - key: APP_PASSWORD
         sync: false
+      - key: GITHUB_TOKEN   # lets an approved fix open a pull request
+        sync: false
