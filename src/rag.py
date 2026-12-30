@@ -76,7 +76,8 @@ def summary(project: str) -> dict:
                          for r in run["rows"] if r["status"] in ("fail", "flaky")],
             "links": {"Build": f"{url}/",
                       "Triage report": f"{url}/artifact/playwright/triage-report.html",
-                      "Test results": f"{url}/testReport/"} if JENKINS_URL else {},
+                      "Test results": f"{url}/testReport/",
+                      "Allure report": f"{url}/allure/"} if JENKINS_URL else {},
         })
     green = [b["build"] for b in builds if not b["fail"] and not b["flaky"]]
     return {"name": project, "baseline": green[-1] if green else None, "builds": builds}
