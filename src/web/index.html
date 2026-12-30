@@ -31,7 +31,7 @@ header h2{margin:0;font-size:26px;letter-spacing:-.02em}header p{margin:4px 0 0;
 .chip[aria-pressed=true]{background:#efedff;border-color:var(--accent);color:var(--accent)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 24px;margin-bottom:18px;box-shadow:var(--shadow)}
 .card h3{margin:0 0 14px;font-size:16px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .stat{border-radius:14px;padding:14px 16px;background:#f4f5fc;color:var(--ink)}
 .stat b{display:block;font-size:30px;line-height:1.2;letter-spacing:-.03em}.stat span{color:var(--mute);font-weight:600;font-size:12px}
 .stat:nth-child(1){background:#e6f8f1}.stat:nth-child(2){background:#fdecf1}.stat:nth-child(3){background:#fdf4e2}
@@ -105,7 +105,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #b9b1ff;outline-offset:2p
 </div></main>
 <script>
 const $ = id => document.getElementById(id);
-let projects = [], selected = new Set();
+let projects = [], selected = new Set(), requests = [];
 
 // textContent everywhere: test names and AI answers are never run as HTML
 function el(tag, text, cls) {
@@ -138,15 +138,20 @@ function drawReports() {
       box.append(el('b', latest[key], cls), el('span', label));
       stats.append(box);
     }
+    for (const [key, label] of [['unscripted','Not scripted'],['outside','Outside requirement']]) {
+      const box = el('div', undefined, 'stat');
+      box.title = p.coverage[key].join(', ');
+      box.append(el('b', p.coverage[key].length), el('span', label));
+      stats.append(box);
+    }
     card.append(stats);
     for (const f of latest.failures) {
       const box = el('div', undefined, 'failure');
       box.append(el('span', (f.category || 'NOT ANALYSED').replaceAll('_', ' '), 'tag'), el('strong', f.name));
       if (f.why_failed) box.append(el('div', f.why_failed));
       if (f.next_step) box.append(el('div', 'Next: ' + f.next_step));
-      const latestFixable = ['BROKEN_TEST', 'TEST_DATA', 'REQUIREMENT_CHANGE'].includes(f.category);
       if (f.category === 'UNSURE') box.append(el('p', "I don't know the root cause. Please try it yourself and confirm the behaviour.", 'warn'));
-      if (latestFixable && !hosted) box.append(fixButton(p.name, latest.build, f));
+      box.append(fixChoice(p.name, latest.build, f));
       card.append(box);
     }
     const table = el('table');
@@ -161,6 +166,8 @@ function drawReports() {
       table.append(row);
     }
     card.append(table);
+    const mine = requests.filter(r => r.project === p.name);
+    if (mine.length) card.append(el('h3', 'Fix requests'), ...mine.map(requestBox));
     return card;
   });
   $('reports').replaceChildren(...(cards.length ? cards : [el('div', 'No project selected, or no reports yet.', 'card')]));
@@ -252,22 +259,49 @@ async function send(path, body, message) {
   }
 }
 
-function fixButton(project, build, failure) {
+async function fixAction(path, body, message) {
+  const result = await send(path, body, message);
+  if (result.requests) requests = result.requests;
+  drawReports();
+  if (result.error) alert(result.error);
+}
+
+// Only a locator or test data problem can be fixed here; the rest goes to the requirement.
+function fixChoice(project, build, failure) {
   const area = el('div');
-  area.append(button('Fix with AI', async () => {
-    const proposal = await send('/api/fix/propose', {project, build, name: failure.name}, 'The AI is writing a fix…');
-    area.querySelectorAll('.proposal').forEach(n => n.remove());
-    const view = el('div', undefined, 'proposal');
-    if (proposal.error) view.append(el('div', proposal.error, 'bad'));
-    else view.append(el('p', 'Read the change first. Lines with - are removed, + are added.'), el('pre', proposal.diff),
-      button('Approve, push and rerun', async () => {
-        const result = await send('/api/fix/apply', {id: proposal.id}, 'Pushing the fix…');
-        view.replaceChildren(el('div', result.error || result.message + AFTER_PUSH, result.error ? 'bad' : 'ok'));
-      }),
-      button('Discard', () => view.remove(), 'btn alt'));
-    area.append(view);
-  }, 'btn alt'));
+  if (failure.allowed) {
+    const pick = el('select');
+    pick.setAttribute('aria-label', 'What is wrong?');
+    for (const [value, label] of [['', 'What is wrong?'], ['locator', 'Locator not found'], ['test_data', 'Test data issue']]) {
+      const option = el('option', label);
+      option.value = value;
+      option.disabled = value !== '' && value !== failure.allowed;
+      pick.append(option);
+    }
+    area.append(pick, button('Request fix', () => pick.value &&
+      fixAction('/api/fix/request', {project, build, name: failure.name, reason: pick.value}, 'Sending for approval…'), 'btn alt'));
+  } else {
+    area.append(el('p', 'Not a locator or test data problem, so it goes back to the requirement.', 'warn'),
+      button('Update the requirement', () => {
+        $('tab-ticket').click(); newTicket();
+        $('ticket').value = `Requirement check for: ${failure.name}\n${failure.why_failed || ''}\n${failure.next_step || ''}`;
+      }, 'btn alt'));
+  }
   return area;
+}
+
+function requestBox(r) {
+  const box = el('div', undefined, 'failure');
+  const status = {waiting: 'Waiting for approval', writing: 'AI is writing', raised: 'PR raised',
+                  written: 'Fix written', denied: 'Denied', failed: 'Not fixed'}[r.status];
+  box.append(el('span', status, 'tag'), el('strong', r.name), el('div', `${r.reason} · build #${r.build}`));
+  if (r.note) box.append(el('div', r.note));
+  if (r.url) box.append(link('Open the pull request', r.url));
+  if (r.diff) box.append(el('pre', r.diff));
+  if (r.status === 'waiting') box.append(
+    button('Approve', () => fixAction('/api/fix/decide', {id: r.id, approve: true}, 'The AI is writing the fix…')),
+    button('Deny', () => fixAction('/api/fix/decide', {id: r.id, approve: false}, 'Saving…'), 'btn alt'));
+  return box;
 }
 
 async function post(path, body) {
@@ -343,7 +377,7 @@ $('begin').onclick = async () => {
 };
 
 fetch('/api/data').then(r => r.json()).then(data => {
-  projects = data.projects;
+  projects = data.projects; requests = data.requests;
   selected = new Set(projects.map(p => p.name));
   example = data.example; hosted = data.hosted;
   drawChips(); drawReports();
