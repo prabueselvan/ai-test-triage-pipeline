@@ -72,6 +72,7 @@ def summary(project: str) -> dict:
         url = f"{JENKINS_URL}/job/{quote(project)}/{run['build']}"
         builds.append({
             "build": run["build"],
+            "tests": [{"name": r["name"], "status": r["status"]} for r in run["rows"]],
             **{s: status.count(s) for s in ("pass", "fail", "skip", "flaky")},
             "failures": [{"name": r["name"], "allowed": allowed_reason(r), **(r.get("analysis") or {})}
                          for r in run["rows"] if r["status"] in ("fail", "flaky")],
