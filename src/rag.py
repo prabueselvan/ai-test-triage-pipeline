@@ -17,6 +17,7 @@ from langchain_openai import OpenAIEmbeddings
 
 from src import config, prompt
 from src.nodes import get_llm
+from src.rules import allowed_reason
 
 JENKINS_HOME = Path(os.getenv("JENKINS_HOME_DIR", Path.home() / "jenkins-local/home"))
 JENKINS_URL = os.getenv("JENKINS_URL_BASE", "http://localhost:8080")
@@ -72,7 +73,7 @@ def summary(project: str) -> dict:
         builds.append({
             "build": run["build"],
             **{s: status.count(s) for s in ("pass", "fail", "skip", "flaky")},
-            "failures": [{"name": r["name"], **(r.get("analysis") or {})}
+            "failures": [{"name": r["name"], "allowed": allowed_reason(r), **(r.get("analysis") or {})}
                          for r in run["rows"] if r["status"] in ("fail", "flaky")],
             "links": {"Build": f"{url}/",
                       "Triage report": f"{url}/artifact/playwright/triage-report.html",

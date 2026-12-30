@@ -69,7 +69,11 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/":
             self.send(PAGE.read_bytes(), "text/html")
         elif self.path == "/api/data":
-            self.send_json({"projects": [rag.summary(p) for p in rag.projects()],
+            projects = []
+            for name in rag.projects():
+                rows = rag.load_runs(name)[-1]["rows"]
+                projects.append({**rag.summary(name), "coverage": fix.coverage(rows)})
+            self.send_json({"projects": projects, "requests": fix.listed(),
                             "example": flow.example(), "hosted": HOSTED})
         else:
             self.send_error(404)
@@ -79,8 +83,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         routes = {"/api/ask": self.ask, "/api/flow/start": self.flow_step,
                   "/api/flow/reply": self.flow_step, "/api/flow/run": self.flow_run,
-                  "/api/flow/push": self.change, "/api/fix/propose": self.change,
-                  "/api/fix/apply": self.change}
+                  "/api/flow/push": self.change, "/api/fix/request": self.fix_step,
+                  "/api/fix/decide": self.fix_step}
         # Only our own page sends JSON; a plain form on another site cannot.
         if self.path not in routes or self.headers.get("Content-Type") != "application/json":
             return self.send_error(404)
@@ -105,23 +109,32 @@ class Handler(BaseHTTPRequestHandler):
                         "time": datetime.now().strftime("%d %b, %H:%M")})
 
     def change(self, data: dict) -> None:
-        """Fixing tests and pushing to GitHub: your own computer only."""
+        """Pushing scripts straight to GitHub: your own computer only."""
         if HOSTED:
             return self.send_json({"error": "This works only on your own computer."})
         try:
-            if self.path == "/api/flow/push":
-                session = str(data.get("id", ""))
-                if session not in flow.sessions:
-                    raise ValueError("This session has ended.")
-                self.send_json({"message": flow.publish_scripts(session)})
-            elif self.path == "/api/fix/propose":
-                self.send_json(fix.propose(str(data.get("project", "")), int(data.get("build", 0)),
-                                           str(data.get("name", ""))))
-            else:
-                self.send_json({"message": fix.apply(str(data.get("id", "")))})
+            session = str(data.get("id", ""))
+            if session not in flow.sessions:
+                raise ValueError("This session has ended.")
+            self.send_json({"message": flow.publish_scripts(session)})
         except Exception as error:
             print(f"Change failed: {error}")
             self.send_json({"error": str(error)[:300]})
+
+    def fix_step(self, data: dict) -> None:
+        """Ask for a fix, or approve or deny it. It can only ever end in a pull request."""
+        try:
+            if self.path.endswith("request"):
+                fix.ask_for_fix(str(data.get("project", "")), int(data.get("build", 0)),
+                                str(data.get("name", "")), str(data.get("reason", "")))
+            else:
+                approve = data.get("approve") is True
+                if approve and not within_limit():
+                    raise ValueError(LIMIT_MESSAGE)
+                fix.decide(str(data.get("id", "")), approve)
+            self.send_json({"requests": fix.listed()})
+        except Exception as error:
+            self.send_json({"error": str(error)[:300], "requests": fix.listed()})
 
     def flow_step(self, data: dict) -> None:
         """Start a ticket, or pass the tester's reply to it."""
