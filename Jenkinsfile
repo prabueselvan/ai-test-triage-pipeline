@@ -64,6 +64,14 @@ pipeline {
             dir('playwright') {
                 sh 'test ! -d allure-results || npx allure generate allure-results --clean --single-file -o allure-report || echo "Could not build the Allure report"'
             }
+            // The Allure page on each build (needs the Allure plugin and an Allure tool in Jenkins)
+            script {
+                try {
+                    allure results: [[path: 'playwright/allure-results']]
+                } catch (error) {
+                    echo "Could not publish the Allure page: ${error}"
+                }
+            }
             archiveArtifacts allowEmptyArchive: true,
                 artifacts: 'playwright/triage-report.html, playwright/triage-results.json, playwright/playwright-report/**, playwright/allure-report/**'
             // Show this build on the hosted dashboard. A problem here does not fail the build.
