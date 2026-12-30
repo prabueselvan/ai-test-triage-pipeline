@@ -43,7 +43,7 @@ def run_tests(ticket_key: str) -> dict:
     subprocess.run(
         ["npx", "playwright", "test",
          "tests/generated" if ticket_key == "all" else f"tests/generated/{ticket_key}",
-         "--project=chromium", "--headed", "--workers=1", "--reporter=list,html,json,junit"],
+         "--project=chromium", "--headed", "--workers=1", "--reporter=list,html,json,junit,allure-playwright"],
         cwd=root, env=env, check=False)
     if not output.exists():
         raise SystemExit("Playwright did not run. See the messages above.")
